@@ -11,6 +11,8 @@ Experimento de Seminario de Investigación 2 (Maestría en Ciberseguridad, UNIS)
 | `run_experiment.py` | Recolección automatizada vía Amazon Bedrock (API Converse). Reanudable, con reintentos y registro |
 | `preprocess.py` | Extracción de código, validación, duplicados, atípicos, Bandit y Ruff; genera `dataset.csv` y la bitácora |
 | `analyze.py` | Pruebas estadísticas y figura; genera `resultados.md` |
+| `analisis_u3.py` | Análisis de la Unidad 3: descriptivo, supuestos, pruebas con IC y tamaños de efecto; genera `resultados_u3.json`, `resultados_u3.md` y `fig_u3_*.png` |
+| `sensibilidad.py` | Sensibilidad excluyendo reglas dominantes (B201, B104) |
 | `datos_crudos/` | Respuesta cruda de cada ejecución (`<run_id>.txt`) |
 | `runs.jsonl` | Metadatos por ejecución: hora UTC, modelo, parámetros, tokens, latencia, hash SHA-256 |
 | `recoleccion.log` | Registro de la recolección |
@@ -26,7 +28,18 @@ python run_experiment.py --limit 10      # piloto
 python run_experiment.py                 # corrida completa (reanuda si se interrumpe)
 python preprocess.py
 python analyze.py
+python sensibilidad.py
+python analisis_u3.py                    # análisis de la Unidad 3 (cifras y figuras del informe)
 ```
+
+**Reproducir solo el análisis (sin AWS):** `dataset.csv` y `runs.jsonl` ya están en el repositorio. Basta con instalar `requirements.txt` y ejecutar `python analyze.py`, `python sensibilidad.py` y `python analisis_u3.py`; las cifras deben coincidir con `resultados.md`, `sensibilidad.md` y `resultados_u3.md` (los bootstrap usan semilla 42). La recolección no se repite exactamente porque la API no permite fijar una semilla de muestreo.
+
+## Entorno versionado
+- `requirements.txt`: versiones exactas de las librerías. `ENTORNO.txt`: versión de Python y salida de `pip freeze` de las dependencias directas.
+- Modelos: `deepseek.v3.2`, `us.amazon.nova-pro-v1:0`, `mistral.mistral-large-3-675b-instruct` (identificadores y hora UTC de cada llamada en `runs.jsonl`).
+- Versión citada en el artículo: etiqueta `v1.0` de este repositorio.
+- Integridad: `runs.jsonl` guarda el hash SHA-256 de cada respuesta cruda en `datos_crudos/`; `dataset.csv` guarda el hash del código extraído.
+- Evidencias de uso en AWS: `evidencias_aws/` (CloudWatch y resumen de tokens de Amazon Bedrock; 449.4 mil tokens en total, coherentes con `dataset.csv`: 41,860 de entrada y 402,472 de salida). La cuenta no muestra costo por estar en capa gratuita o crédito.
 
 ## Parámetros fijos
 Región `us-east-2`, temperatura 0.2, `max_tokens` 3000, semilla de ordenamiento 42, prompt de sistema único, Python como único lenguaje. Los modelos son `deepseek.v3.2`, `us.amazon.nova-pro-v1:0` y `mistral.mistral-large-3-675b-instruct`. La API no fija una semilla de muestreo, por lo que hay variación entre corridas; por eso hay 5 repeticiones por celda.
